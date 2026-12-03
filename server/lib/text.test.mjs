@@ -36,3 +36,18 @@ test('plates contribute their title, format, measure and group names', () => {
   const doc = { type: 'doc', content: [{ type: 'plate', attrs: { title: 'MIC', format: 96, measure: 'OD600', groups: [{ label: 'BL21' }, { label: '' }], wells: {} } }] };
   assert.equal(extractText(doc).trim(), 'MIC 96-well plate OD600 BL21');
 });
+
+test('a reference written in other words is indexed as written and by its registry name', () => {
+  const content = {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [
+      { type: 'text', text: 'Took up in ' },
+      { type: 'entityMention', attrs: { id: 'e1', label: 'Methanol', text: 'MeOH' } },
+      { type: 'text', text: ' and ' },
+      { type: 'entityMention', attrs: { id: 'e2', label: 'Brine', text: null } }
+    ] }]
+  };
+  const text = extractText(content);
+  assert.match(text, /MeOH Methanol/);
+  assert.match(text, /Brine/);
+});

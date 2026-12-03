@@ -1,3 +1,4 @@
+import { writtenText } from './tokenText.ts';
 import type { JSONContent } from '@tiptap/core';
 import { formatQuantity } from '../units/quantity.ts';
 
@@ -15,7 +16,10 @@ function inlineText(node: JSONContent): string {
   if (typeof node.text === 'string') {
     return node.text;
   }
-  if (node.type === 'entityMention' || node.type === 'userMention') {
+  if (node.type === 'entityMention') {
+    return writtenText(node.attrs);
+  }
+  if (node.type === 'userMention') {
     return String(node.attrs?.label ?? '');
   }
   if (node.type === 'quantity') {

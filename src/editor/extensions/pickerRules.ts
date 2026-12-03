@@ -10,7 +10,13 @@ const STOP_WORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'then', 'was', 'were', 'is', 'are', 'be', 'been',
   'to', 'into', 'onto', 'at', 'for', 'with', 'without', 'from', 'over', 'under', 'until', 'after', 'before',
   'added', 'add', 'stirred', 'stir', 'heated', 'heat', 'cooled', 'cool', 'washed', 'wash', 'dried', 'dry',
-  'gave', 'afforded', 'yielded', 'obtained', 'dissolved', 'dissolve', 'diluted', 'mixed', 'mix'
+  'gave', 'afforded', 'yielded', 'obtained', 'dissolved', 'dissolve', 'diluted', 'mixed', 'mix',
+  // Prepositions and pronouns that start the rest of a sentence ("#Benzoic acid in 20 mL").
+  'in', 'of', 'on', 'by', 'as', 'via', 'per', 'using', 'while', 'which', 'that', 'it', 'we', 'i',
+  // Lab verbs in the past tense, the way procedures are written.
+  'transferred', 'filtered', 'centrifuged', 'incubated', 'inoculated', 'aliquoted', 'stored', 'took',
+  'placed', 'poured', 'pipetted', 'resuspended', 'evaporated', 'concentrated', 'extracted', 'quenched',
+  'precipitated', 'refluxed', 'warmed', 'kept', 'left', 'used', 'removed', 'collected', 'measured'
 ]);
 
 function words(query: string): string[] {
@@ -35,4 +41,27 @@ export function looksLikeProse(query: string): boolean {
 export function canCreateDraft(query: string): boolean {
   const trimmed = query.trim();
   return trimmed.length > 0 && !looksLikeProse(trimmed);
+}
+
+// The registry name the query starts with, when the rest is sentence: `Brine and` or `Brine.`
+// start with "Brine". Writers type the name and carry on without pressing Tab; once the picker
+// gives way to prose, a name that is there exactly should still become a token. The longest
+// match wins so "Acetic acid." prefers "Acetic acid" to "Acetic".
+export function exactNameAtStart<T extends { label: string }>(query: string, options: readonly T[]): T | null {
+  const lower = query.toLowerCase();
+  let best: T | null = null;
+  for (const option of options) {
+    const label = option.label.trim().toLowerCase();
+    if (!label || !lower.startsWith(label)) {
+      continue;
+    }
+    const rest = query.slice(label.length);
+    if (!/^[\s.,;:!?)\]]/.test(rest)) {
+      continue;
+    }
+    if (!best || label.length > best.label.trim().length) {
+      best = option;
+    }
+  }
+  return best;
 }

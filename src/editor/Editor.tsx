@@ -193,7 +193,7 @@ export default function NotebookEditor({
   }, []);
 
   return (
-    <div className="editor-frame">
+    <div className={`editor-frame editor-kind-${documentKind}`}>
       {toolbar}
       {/* Clicking the blank area below the content puts the caret at the end, like a page. */}
       <div

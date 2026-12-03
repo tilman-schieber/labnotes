@@ -6,6 +6,7 @@ import { fetchEntityLabels } from '../../api/backend';
 import { primeEntityTypes } from '../entityTypes';
 import { buildMatcher, findRecognitions, type Matcher, type Recognition as RecognitionMatch } from '../recognition/matcher';
 import { quantityRecognitionKey } from './QuantityRecognition';
+import { hasOtherSpelling, standardLabel, textFor } from '../../documents/tokenText.ts';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -17,6 +18,9 @@ declare module '@tiptap/core' {
       // Links the next recognised name or amount after the caret (wrapping around).
       linkNextRecognized: () => ReturnType;
       refreshRecognition: () => ReturnType;
+      // Rewrites tokens written in other words ("methanol", "MeOH") to the registry's spelling;
+      // only this entity's tokens when an id is given.
+      useStandardSpelling: (entityId?: string) => ReturnType;
     };
   }
 }
@@ -35,6 +39,10 @@ function scan(doc: ProseMirrorNode, matcher: Matcher): Hit[] {
     return hits;
   }
   doc.descendants((node, pos) => {
+    // The title is the experiment's name, not prose: no hints there, and "Link all" leaves it be.
+    if (pos === 0 && node.type.name === 'heading') {
+      return false;
+    }
     if (!node.isText || !node.text) {
       return;
     }
@@ -58,6 +66,17 @@ function decorate(doc: ProseMirrorNode, hits: Hit[]): DecorationSet {
   );
 }
 
+// Tokens whose words are not the registry's spelling, for the toolbar's offer.
+function countOtherSpellings(doc: ProseMirrorNode): number {
+  let count = 0;
+  doc.descendants((node) => {
+    if (node.type.name === 'entityMention' && hasOtherSpelling(node.attrs)) {
+      count += 1;
+    }
+  });
+  return count;
+}
+
 function withMatcher(state: EditorState, matcher: Matcher): RecognitionState {
   const hits = scan(state.doc, matcher);
   return { matcher, decorations: decorate(state.doc, hits), hits };
@@ -69,7 +88,7 @@ export const Recognition = Extension.create({
   name: 'recognition',
 
   addStorage() {
-    return { count: 0, loadedAt: 0 };
+    return { count: 0, loadedAt: 0, spellings: 0 };
   },
 
   addProseMirrorPlugins() {
@@ -92,7 +111,10 @@ export const Recognition = Extension.create({
       new Plugin<RecognitionState>({
         key: recognitionKey,
         state: {
-          init: (_config, state) => withMatcher(state, matcher),
+          init: (_config, state) => {
+            extension.storage.spellings = countOtherSpellings(state.doc);
+            return withMatcher(state, matcher);
+          },
           apply: (tr: Transaction, previous, _old, state) => {
             const meta = tr.getMeta(recognitionKey) as { matcher?: Matcher } | undefined;
             if (meta?.matcher) {
@@ -103,6 +125,7 @@ export const Recognition = Extension.create({
             if (!tr.docChanged) {
               return previous;
             }
+            extension.storage.spellings = countOtherSpellings(state.doc);
             const next = withMatcher(state, previous.matcher);
             extension.storage.count = next.hits.length;
             return next;
@@ -161,7 +184,8 @@ export const Recognition = Extension.create({
             return false;
           }
           if (dispatch) {
-            const node = state.schema.nodes.entityMention.create({ id: hit.entityId, label: hit.label, entityType: hit.type, refType: 'entity' });
+            const text = textFor(state.doc.textBetween(from, to), hit.label);
+            const node = state.schema.nodes.entityMention.create({ id: hit.entityId, label: hit.label, text, entityType: hit.type, refType: 'entity' });
             tr.replaceWith(from, to, node);
           }
           return true;
@@ -178,7 +202,8 @@ export const Recognition = Extension.create({
             [...hits]
               .sort((left, right) => right.from - left.from)
               .forEach((hit) => {
-                const node = state.schema.nodes.entityMention.create({ id: hit.entityId, label: hit.label, entityType: hit.type, refType: 'entity' });
+                const text = textFor(state.doc.textBetween(hit.from, hit.to), hit.label);
+                const node = state.schema.nodes.entityMention.create({ id: hit.entityId, label: hit.label, text, entityType: hit.type, refType: 'entity' });
                 tr.replaceWith(hit.from, hit.to, node);
               });
           }
@@ -201,6 +226,21 @@ export const Recognition = Extension.create({
             commands.setTextSelection(next.from + 1);
           }
           return linked;
+        },
+      useStandardSpelling:
+        (entityId) =>
+        ({ state, tr, dispatch }) => {
+          let found = false;
+          state.doc.descendants((node, pos) => {
+            if (node.type.name !== 'entityMention' || (entityId && node.attrs.id !== entityId) || !hasOtherSpelling(node.attrs)) {
+              return;
+            }
+            found = true;
+            if (dispatch) {
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, label: standardLabel(node.attrs), text: null });
+            }
+          });
+          return found;
         },
       refreshRecognition:
         () =>

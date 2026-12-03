@@ -1,3 +1,4 @@
+import { writtenText } from './tokenText.ts';
 import type { Editor } from '@tiptap/core';
 import { useMemo } from 'react';
 import { blankPositions } from '../editor/extensions/Blank';
@@ -30,7 +31,7 @@ export function findDeviations(editor: Editor): Deviation[] {
     }
     const $pos = doc.resolve(pos);
     const block = $pos.parent;
-    const text = block.textBetween(0, block.content.size, ' ', (leaf) => (leaf.type.name === 'quantity' ? formatQuantity(leaf.attrs as Quantity) : leaf.type.name === 'entityMention' ? String(leaf.attrs.label ?? '') : ' '));
+    const text = block.textBetween(0, block.content.size, ' ', (leaf) => (leaf.type.name === 'quantity' ? formatQuantity(leaf.attrs as Quantity) : leaf.type.name === 'entityMention' ? writtenText(leaf.attrs) : ' '));
     found.push({ pos, planned, actual, percent, context: text.length > 90 ? `${text.slice(0, 89).trimEnd()}…` : text });
   });
   return found;

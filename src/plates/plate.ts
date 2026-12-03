@@ -194,6 +194,13 @@ export function formatValue(value: number | null): string {
   return Number(value.toPrecision(3)).toString();
 }
 
+// What fits inside a well: the same digits without the leading zero (".036"), the way reader
+// printouts save room.
+export function formatWellValue(value: number | null): string {
+  const text = formatValue(value);
+  return text.replace(/^(-?)0\./, '$1.');
+}
+
 // Every registry entity a plate refers to, for backlinks and the entity index.
 export function plateEntities(attrs: PlateAttrs): { id: string; label: string; type: string }[] {
   return attrs.groups

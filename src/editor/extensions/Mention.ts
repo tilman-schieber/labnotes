@@ -2,7 +2,8 @@ import Mention, { type MentionNodeAttrs } from '@tiptap/extension-mention';
 import type { Editor, Range } from '@tiptap/core';
 import { createEntity, searchEntities, searchUsers } from '../../api/backend';
 import { compoundTokenNodeView } from './CompoundToken';
-import { canCreateDraft, looksLikeProse } from './pickerRules.ts';
+import { canCreateDraft, exactNameAtStart, looksLikeProse } from './pickerRules.ts';
+import { textFor, writtenText } from '../../documents/tokenText.ts';
 
 export type SuggestionOption = {
   id: string;
@@ -151,7 +152,7 @@ function selectOption(state: SuggestionListState): void {
   }
 }
 
-type RendererProps = { items: SuggestionOption[]; command: (attrs: SuggestionOption) => void; editor: Editor; query: string };
+type RendererProps = { items: SuggestionOption[]; command: (attrs: SuggestionOption) => void; editor: Editor; query: string; range: Range };
 
 // The suggestion plugin awaits async `items()` before calling onStart/onUpdate, so a result can
 // arrive after the trigger text is gone (e.g. the user kept typing). Such calls must be ignored
@@ -172,11 +173,55 @@ function shouldHide(props: RendererProps): boolean {
   return looksLikeProse(props.query);
 }
 
+// Node a picker inserts, for the pickers that insert reference tokens.
+const TOKEN_NODE: Record<string, string> = { '#': 'entityMention', '@': 'userMention' };
+
+// The query has turned into prose ("#Brine and dried"). If it starts with a name the picker
+// offered exactly, that part becomes the token and the rest stays text, so writing the name and
+// carrying on works without Tab. Deferred: the suggestion plugin is mid-update here.
+function linkExactName(char: string, props: RendererProps, seen: Map<string, SuggestionOption>): void {
+  const nodeType = TOKEN_NODE[char];
+  const match = nodeType ? exactNameAtStart(props.query, [...seen.values()]) : null;
+  if (!match) {
+    return;
+  }
+  const from = props.range.from;
+  const typed = `${char}${props.query.slice(0, match.label.trim().length)}`;
+  const to = from + typed.length;
+  window.setTimeout(() => {
+    const { editor } = props;
+    if (editor.isDestroyed || to > editor.state.doc.content.size || editor.state.doc.textBetween(from, to) !== typed) {
+      return;
+    }
+    const attrs =
+      match.refType === 'user'
+        ? { id: match.id, label: match.label, refType: 'user' }
+        : { id: match.id, label: match.label, text: textFor(typed.slice(char.length), match.label), entityType: match.entityType ?? 'entity', refType: 'entity' };
+    // A plain replace: the caret maps through it and stays where the writer is typing.
+    const { state } = editor;
+    editor.view.dispatch(state.tr.replaceWith(from, to, state.schema.nodes[nodeType].create(attrs)));
+  }, 0);
+}
+
 export function createSuggestionRenderer(char: string) {
   let state: SuggestionListState | null = null;
+  // Real (not "create") options offered during this query, for linkExactName.
+  const seen = new Map<string, SuggestionOption>();
+  // Escape means "leave this as text", which the automatic link must respect too.
+  let dismissed = false;
+  const remember = (items: SuggestionOption[]) => {
+    for (const item of items) {
+      if (!item.create && item.id) {
+        seen.set(item.id, item);
+      }
+    }
+  };
 
   return {
     onStart: (props: RendererProps) => {
+      seen.clear();
+      dismissed = false;
+      remember(props.items);
       if (isStale(char, props) || shouldHide(props)) {
         return;
       }
@@ -201,8 +246,12 @@ export function createSuggestionRenderer(char: string) {
       if (isStale(char, props)) {
         return;
       }
+      remember(props.items);
 
       if (shouldHide(props)) {
+        if (!dismissed) {
+          linkExactName(char, props, seen);
+        }
         state?.element.remove();
         state = null;
         return;
@@ -258,6 +307,7 @@ export function createSuggestionRenderer(char: string) {
       }
 
       if (props.event.key === 'Escape') {
+        dismissed = true;
         props.event.preventDefault();
         state.element.remove();
         state = null;
@@ -287,10 +337,14 @@ function insertMentionNode(nodeType: string) {
     const textAfter = nodeAfter?.isText ? nodeAfter.text ?? '' : '';
     const addSpace = !(textAfter.startsWith(' ') || PUNCTUATION_AFTER.test(textAfter));
     const option = props as unknown as SuggestionOption;
+    // The whole name typed in other letter case ("#methanol") stays as written; a partial query
+    // ("#meth") is completed to the registry's spelling.
+    const typed = editor.state.doc.textBetween(range.from + 1, range.to).trim();
+    const sameName = typed.toLowerCase() === String(option.label ?? '').toLowerCase();
     const attrs =
       option.refType === 'user'
         ? { id: option.id, label: option.label, refType: 'user' }
-        : { id: option.id, label: option.label, entityType: option.entityType ?? 'entity', refType: 'entity' };
+        : { id: option.id, label: option.label, text: sameName ? textFor(typed, option.label) : null, entityType: option.entityType ?? 'entity', refType: 'entity' };
     editor
       .chain()
       .focus()
@@ -301,8 +355,7 @@ function insertMentionNode(nodeType: string) {
 }
 
 function makeReferenceLabel(prefix: string, node: { attrs: Record<string, unknown> }) {
-  const label = typeof node.attrs.label === 'string' ? node.attrs.label : String(node.attrs.id ?? '');
-  return `${prefix}${label}`;
+  return `${prefix}${writtenText(node.attrs)}`;
 }
 
 // Every entity reference, documents included, reads as #Label; documents differ by colour.
@@ -317,6 +370,12 @@ const EntityMention = Mention.extend({
     return {
       ...this.parent?.(),
       label: { default: null },
+      // The words used in the text when they are not the label (see documents/tokenText.ts).
+      text: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute('data-text'),
+        renderHTML: (attributes: Record<string, unknown>) => (attributes.text ? { 'data-text': attributes.text } : {})
+      },
       entityType: { default: 'entity' },
       refType: { default: 'entity' },
       // Compound tokens can show their structure inline; toggled by clicking the token.

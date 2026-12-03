@@ -239,7 +239,7 @@ export default function CompoundPanel({ entityId, label, attributes, onSaveAttri
       {status && <div className="entity-notice">{status}</div>}
       {error && <div className="entity-error">{error}</div>}
       {duplicate && (
-        <div className="entity-hint">
+        <div className="registry-hint">
           Same structure as <strong>{duplicate.label}</strong>.{' '}
           <button type="button" className="link-button" onClick={() => onMergeInto(duplicate)}>
             Merge this entity into it

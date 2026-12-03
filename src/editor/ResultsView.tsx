@@ -229,7 +229,7 @@ export default function ResultsView({ node, updateAttributes, editor, selected }
                       <input type="text" className="reaction-input results-measure" value={column.label} placeholder="measure" onChange={(event) => patchColumn(column.id, { label: event.target.value })} />
                       <input type="text" className="reaction-input results-unit" value={column.unit} placeholder="unit" onChange={(event) => patchColumn(column.id, { unit: event.target.value })} />
                       {attrs.columns.length > 1 && (
-                        <button type="button" className="link-button" onClick={() => removeColumn(column.id)} aria-label="Remove column">
+                        <button type="button" className="link-button remove-button" onClick={() => removeColumn(column.id)} aria-label="Remove column">
                           ×
                         </button>
                       )}
@@ -266,7 +266,7 @@ export default function ResultsView({ node, updateAttributes, editor, selected }
                 <td>{disabled ? <span className="entity-muted">{row.note}</span> : <input type="text" className="reaction-input results-note" value={row.note} placeholder="note" onChange={(event) => patchRow(row.id, { note: event.target.value })} />}</td>
                 {!disabled && (
                   <td>
-                    <button type="button" className="link-button" onClick={() => removeRow(row.id)} aria-label="Remove row">
+                    <button type="button" className="link-button remove-button" onClick={() => removeRow(row.id)} aria-label="Remove row">
                       ×
                     </button>
                   </td>

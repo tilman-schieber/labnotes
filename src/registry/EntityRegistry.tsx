@@ -308,7 +308,7 @@ export default function EntityRegistry({ onOpenDocument, initialSelectedId = nul
   const drafts = entities.filter((entity) => entity.status === 'draft' || entity.type === DRAFT_TYPE);
 
   return (
-    <div className="registry">
+    <div className={`registry${selectedId ? '' : ' no-detail'}`}>
       <nav className="registry-rail" aria-label="Shelves">
         <input type="search" className="registry-search" placeholder="Search every shelf" value={queryText} onChange={(event) => setQueryText(event.target.value)} />
         {SHELVES.map((item) => (
@@ -394,6 +394,7 @@ export default function EntityRegistry({ onOpenDocument, initialSelectedId = nul
 
         {shelf.id === UNSORTED_SHELF.id && !searching && drafts.length > 0 && <DraftReconciliation drafts={drafts} types={knownTypes} onChanged={notifyChanged} onSelect={setSelectedId} />}
 
+        <div className="registry-table-scroll">
         <table className="registry-table">
           <thead>
             <tr>
@@ -428,10 +429,12 @@ export default function EntityRegistry({ onOpenDocument, initialSelectedId = nul
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
+      {/* Until something is picked the shelf table gets the room; an empty panel would squeeze it. */}
+      {selectedId && (
       <div className="registry-detail">
-        {selectedId ? (
           <EntityDetail
             key={selectedId}
             entityId={selectedId}
@@ -444,10 +447,8 @@ export default function EntityRegistry({ onOpenDocument, initialSelectedId = nul
               void reload();
             }}
           />
-        ) : (
-          <div className="registry-placeholder">Pick something from the shelf to see its details, where it was used and how much.</div>
-        )}
       </div>
+      )}
     </div>
   );
 }

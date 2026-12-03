@@ -18,7 +18,7 @@ const FIELD_HINT: Record<Field, string> = {
   mass: 'e.g. 250 mg',
   volume: 'e.g. 2.5 mL',
   concentration: '2 M, 10 mg/mL, 37 wt%',
-  actualMass: 'isolated, e.g. 1.8 g',
+  actualMass: 'isolated g',
   temperature: 'e.g. 80 °C',
   time: 'e.g. 4 h',
   pressure: 'e.g. 5 bar',
@@ -586,6 +586,7 @@ export default function ReactionBlockView({ node, updateAttributes, editor, sele
             {summary.limitingRule === 'lowest' && <span className="reaction-limiting-rule" title="The reactant with the fewest equivalents; mark another with “lim.” to override"> (fewest equiv)</span>}
           </span>
         )}
+        <div className="reaction-header-actions">
         {!disabled && !collapsed && (
           <button type="button" className="reaction-refresh" onClick={refreshFromText} title="Add entities and amounts written in the text above">
             ↻ from text
@@ -611,6 +612,7 @@ export default function ReactionBlockView({ node, updateAttributes, editor, sele
         >
           {collapsed ? '▸ table' : '▾ table'}
         </button>
+        </div>
       </div>
 
       {(!disabled || attrs.scheme || attrs.components.some((component) => component.smiles)) && (
@@ -703,8 +705,10 @@ export default function ReactionBlockView({ node, updateAttributes, editor, sele
                   )}
                   <td>
                     <NumberInput value={component.equivalents} placeholder={component.computedEquivalents?.toString() ?? 'equiv'} disabled={disabled} onChange={(value) => patch(component.id, { equivalents: value })} />
-                    {component.computedEquivalents !== null && component.computedEquivalents !== component.equivalents && (
-                      <div className="reaction-derived">= {component.computedEquivalents}</div>
+                    {/* Empty, the input's placeholder already shows the computed value; only a typed
+                        value that the amounts disagree with needs the second line. */}
+                    {component.equivalents !== null && component.computedEquivalents !== null && component.computedEquivalents !== component.equivalents && (
+                      <div className="reaction-derived" title="Equivalents from the amounts entered">from amounts: {component.computedEquivalents}</div>
                     )}
                   </td>
                   <td className="reaction-derived-cell">
@@ -776,7 +780,7 @@ export default function ReactionBlockView({ node, updateAttributes, editor, sele
                     )}
                   </td>
                   <td>
-                    <button type="button" className="link-button" disabled={disabled} onClick={() => remove(component.id)} aria-label="Remove row">
+                    <button type="button" className="link-button remove-button" disabled={disabled} onClick={() => remove(component.id)} aria-label="Remove row">
                       ×
                     </button>
                   </td>

@@ -6,6 +6,9 @@ type Props = {
   attributes: Record<string, unknown>;
   onChange: (attributes: Record<string, unknown>) => void;
   disabled?: boolean;
+  // Where the keys without a field can be edited; the registry has a JSON editor below the
+  // fields, the token popover does not.
+  extraKeysHint?: string;
 };
 
 function fieldValue(value: unknown): string {
@@ -31,7 +34,7 @@ function parseField(field: AttributeField, text: string): unknown {
 }
 
 // Structured inputs for the known attributes of a type; other keys are left for the JSON editor.
-export default function AttributeFields({ type, attributes, onChange, disabled }: Props) {
+export default function AttributeFields({ type, attributes, onChange, disabled, extraKeysHint = 'are editable in the JSON below' }: Props) {
   const fields = ATTRIBUTE_SCHEMA[type] ?? [];
   const extraKeys = useMemo(
     () => Object.keys(attributes).filter((key) => !fields.some((field) => field.key === key) && !MANAGED_KEYS.has(key)),
@@ -76,7 +79,7 @@ export default function AttributeFields({ type, attributes, onChange, disabled }
           )}
         </label>
       ))}
-      {extraKeys.length > 0 && <div className="entity-muted attribute-extra">Other keys ({extraKeys.join(', ')}) are editable in the JSON below.</div>}
+      {extraKeys.length > 0 && <div className="entity-muted attribute-extra">Other keys ({extraKeys.join(', ')}) {extraKeysHint}.</div>}
     </div>
   );
 }

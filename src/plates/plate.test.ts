@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGroup, createPlate, fitWells, formatValue, groupStats, parseValueGrid, parseWellId, setWell, summarizeNotes, wellIds } from './plate.ts';
+import { createGroup, createPlate, fitWells, formatValue, formatWellValue, groupStats, parseValueGrid, parseWellId, setWell, summarizeNotes, wellIds } from './plate.ts';
 
 test('well ids follow the plate format', () => {
   assert.equal(wellIds(6).join(' '), 'A1 A2 A3 B1 B2 B3');
@@ -84,4 +84,11 @@ test('summarizeNotes folds notes shared by a column or a row', () => {
   });
   plate.wells = { A1: { group: null, note: 'rep 1', value: null }, A2: { group: null, note: 'rep 1', value: null }, A3: { group: null, note: 'rep 1', value: null } };
   assert.deepEqual(summarizeNotes(plate).rows, [{ index: 0, note: 'rep 1' }]);
+});
+
+test('well labels drop the leading zero', () => {
+  assert.equal(formatWellValue(0.0362), '.0362');
+  assert.equal(formatWellValue(0.453), '.453');
+  assert.equal(formatWellValue(-0.05), '-.05');
+  assert.equal(formatWellValue(1.25), '1.25');
 });

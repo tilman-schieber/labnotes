@@ -1,3 +1,4 @@
+import { writtenText } from '../../src/documents/tokenText.ts';
 import { describeEntry } from '../../src/chemistry/analytics.ts';
 import { describeConditions } from '../../src/chemistry/conditions.ts';
 import { parseScheme, schemeFromComponents } from '../../src/chemistry/scheme.ts';
@@ -194,7 +195,7 @@ export function renderDocumentBody(
         return ' \\\n';
       case 'entityMention': {
         const isDocument = node.attrs?.entityType === 'document';
-        const label = escapeText(`#${node.attrs?.label ?? node.attrs?.id ?? ''}`);
+        const label = escapeText(`#${writtenText(node.attrs)}`);
         const image = node.attrs?.inlineStructure ? ` ${structureImage(node.attrs.id, '2.4em')}` : '';
         return `#box(fill: rgb("${isDocument ? '#e0e7ff' : '#dcfce7'}"), inset: (x: 3pt, y: 1pt), radius: 2pt)[${label}]${image}`;
       }

@@ -7,6 +7,7 @@ import { stockState } from '../../registry/stock';
 import { formatQuantity } from '../../units/quantity';
 import { isChemical } from '../../registry/typeCatalog';
 import { isEntityPopoverOpen, openEntityPopover } from '../EntityPopover';
+import { hasOtherSpelling, writtenText } from '../../documents/tokenText.ts';
 
 // Entity details are fetched lazily on hover and cached per session, so tokens always show the
 // registry's current structure without storing SMILES in the document.
@@ -50,10 +51,39 @@ function getHoverCard() {
   return hoverCard;
 }
 
+// The card waits a moment so a mouse passing over the text does not flash cards over it.
+const HOVER_DELAY_MS = 350;
+let hoverTimer: number | null = null;
+
 function hideHoverCard() {
+  if (hoverTimer !== null) {
+    window.clearTimeout(hoverTimer);
+    hoverTimer = null;
+  }
   if (hoverCard) {
     hoverCard.hidden = true;
   }
+}
+
+function scheduleHoverCard(anchor: HTMLElement, entityId: string, written: string | null) {
+  hideHoverCard();
+  hoverTimer = window.setTimeout(() => {
+    hoverTimer = null;
+    void showHoverCard(anchor, entityId, written);
+  }, HOVER_DELAY_MS);
+}
+
+// Above the token when there is room, so the lines still to be read stay visible; below
+// otherwise (first lines of the page).
+const HEADER_CLEARANCE = 64;
+
+function placeHoverCard(card: HTMLElement, anchor: HTMLElement) {
+  const rect = anchor.getBoundingClientRect();
+  const height = card.offsetHeight;
+  const above = rect.top - height - 6 > HEADER_CLEARANCE;
+  const maxLeft = window.innerWidth - card.offsetWidth - 8;
+  card.style.left = `${Math.max(8, Math.min(rect.left, maxLeft)) + window.scrollX}px`;
+  card.style.top = `${(above ? rect.top - height - 6 : rect.bottom + 6) + window.scrollY}px`;
 }
 
 function line(className: string, text: string) {
@@ -79,7 +109,7 @@ export function describeGhs(attributes: Record<string, unknown> | null | undefin
 
 // What a writer needs to know about a reference without leaving the text: the structure for
 // compounds, and for anything with stock or an expiry, whether it is still usable.
-async function showHoverCard(anchor: HTMLElement, entityId: string) {
+async function showHoverCard(anchor: HTMLElement, entityId: string, written: string | null) {
   if (isEntityPopoverOpen()) {
     return;
   }
@@ -104,6 +134,9 @@ async function showHoverCard(anchor: HTMLElement, entityId: string) {
   const badge = line(`badge type-badge type-${entity.type}`, entity.type);
   head.append(badge, line('compound-hover-label', entity.label));
   card.appendChild(head);
+  if (written) {
+    card.appendChild(line('compound-hover-meta', `Written as “${written}” · standard spelling: ${entity.label}`));
+  }
 
   if (svg) {
     const image = document.createElement('div');
@@ -154,10 +187,11 @@ async function showHoverCard(anchor: HTMLElement, entityId: string) {
   }
   card.appendChild(line('compound-hover-hint', entity.status === 'draft' ? 'Unclassified draft · click to say what it is' : 'Click to edit'));
 
-  const rect = anchor.getBoundingClientRect();
-  card.style.left = `${rect.left + window.scrollX}px`;
-  card.style.top = `${rect.bottom + window.scrollY + 6}px`;
+  // Measured while invisible, then placed.
+  card.style.visibility = 'hidden';
   card.hidden = false;
+  placeHoverCard(card, anchor);
+  card.style.visibility = '';
 }
 
 // Renders the `#label` token; compound tokens get a hover card and can toggle an inline structure.
@@ -187,7 +221,7 @@ export const compoundTokenNodeView: NodeViewRenderer = ({ node, getPos, editor }
 
   const label = document.createElement('span');
   label.className = 'reference-label';
-  label.textContent = `#${node.attrs.label ?? node.attrs.id ?? ''}`;
+  label.textContent = `#${writtenText(node.attrs)}`;
   dom.appendChild(label);
 
   let inlineHost: HTMLSpanElement | null = null;
@@ -217,7 +251,7 @@ export const compoundTokenNodeView: NodeViewRenderer = ({ node, getPos, editor }
 
   dom.addEventListener('mouseenter', () => {
     if (!isDocument) {
-      void showHoverCard(dom, String(node.attrs.id));
+      scheduleHoverCard(dom, String(node.attrs.id), hasOtherSpelling(node.attrs) ? writtenText(node.attrs) : null);
     }
   });
   dom.addEventListener('mouseleave', hideHoverCard);
@@ -257,7 +291,7 @@ export const compoundTokenNodeView: NodeViewRenderer = ({ node, getPos, editor }
         return false;
       }
       node = updated;
-      label.textContent = `#${node.attrs.label ?? node.attrs.id ?? ''}`;
+      label.textContent = `#${writtenText(node.attrs)}`;
       applyType();
       void renderInline();
       return true;

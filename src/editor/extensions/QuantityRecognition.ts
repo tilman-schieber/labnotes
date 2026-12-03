@@ -22,6 +22,10 @@ type QuantityRecognitionState = { decorations: DecorationSet; hits: QuantityHit[
 function scan(doc: ProseMirrorNode): QuantityHit[] {
   const hits: QuantityHit[] = [];
   doc.descendants((node, pos) => {
+    // The title is the experiment's name, not prose: no hints there, and "Link all" leaves it be.
+    if (pos === 0 && node.type.name === 'heading') {
+      return false;
+    }
     if (!node.isText || !node.text) {
       return;
     }

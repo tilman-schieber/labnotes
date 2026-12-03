@@ -417,7 +417,7 @@ export default function EntityDetail({ entityId, types, onChanged, onOpenDocumen
                 : 'the classifier';
           const when = auto.at ? new Date(auto.at).toLocaleDateString() : null;
           return (
-            <div className="entity-hint">
+            <div className="registry-hint">
               Filled in automatically from {source}
               {when ? ` on ${when}` : ''}. Edit anything that is wrong and save; nothing you type is
               overwritten later.
@@ -426,7 +426,7 @@ export default function EntityDetail({ entityId, types, onChanged, onOpenDocumen
         })()}
 
         {isDocument && (
-          <div className="entity-hint">
+          <div className="registry-hint">
             Mirrored from the document tree — edit the title in the notebook.{' '}
             <button type="button" className="link-button" onClick={() => onOpenDocument(detail.entity.documentId!)}>
               Open document

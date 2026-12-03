@@ -27,6 +27,13 @@ export const NotebookDocumentStructure = Extension.create<{ kind: NotebookDocume
         if ($from.depth === 0 || $from.index(0) !== 0 || $from.parent.type.name !== 'heading') {
           return false;
         }
+        // At the end of the title with an empty paragraph waiting below (a new experiment), go
+        // there rather than pushing it down with another empty line.
+        const { selection, doc } = this.editor.state;
+        const next = doc.maybeChild(1);
+        if (selection.empty && $from.parentOffset === $from.parent.content.size && next?.type.name === 'paragraph' && next.content.size === 0) {
+          return this.editor.commands.setTextSelection(doc.firstChild!.nodeSize + 1);
+        }
         return this.editor.chain().splitBlock().setParagraph().run();
       }
     };

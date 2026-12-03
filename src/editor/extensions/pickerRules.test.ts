@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canCreateDraft, looksLikeProse } from './pickerRules.ts';
+import { canCreateDraft, exactNameAtStart, looksLikeProse } from './pickerRules.ts';
 
 test('short names are names', () => {
   for (const query of ['Benz', 'Dry toluene', 'Lysis buffer stock', 'Sodium chloride solution']) {
@@ -29,4 +29,19 @@ test('a stop word after the first word is prose', () => {
 
 test('empty query cannot create', () => {
   assert.equal(canCreateDraft('   '), false);
+});
+
+test('prepositions after a name are prose', () => {
+  assert.equal(looksLikeProse('Benzoic acid in'), true);
+  assert.equal(looksLikeProse('Kanamycin stock of'), true);
+  assert.equal(canCreateDraft('Benzoic acid in'), false);
+});
+
+test('a registry name at the start of prose is found', () => {
+  const options = [{ label: 'Brine' }, { label: 'Acetic' }, { label: 'Acetic acid' }];
+  assert.equal(exactNameAtStart('Brine and', options)?.label, 'Brine');
+  assert.equal(exactNameAtStart('brine.', options)?.label, 'Brine');
+  assert.equal(exactNameAtStart('Acetic acid, then', options)?.label, 'Acetic acid');
+  assert.equal(exactNameAtStart('Brines and', options), null);
+  assert.equal(exactNameAtStart('Brine', options), null);
 });

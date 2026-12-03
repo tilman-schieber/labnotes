@@ -1,3 +1,5 @@
+import { hasOtherSpelling, standardLabel, writtenText } from '../../src/documents/tokenText.ts';
+
 // Flattens TipTap JSON into plain text for full-text indexing and exports. Tokens that carry
 // meaning outside their text (mentions, quantities, reaction rows, math) are spelled out.
 export function extractText(content) {
@@ -13,6 +15,9 @@ export function extractText(content) {
         parts.push(node.text ?? '');
         return;
       case 'entityMention':
+        // Both the words as written and the registry name, so either finds the entry.
+        parts.push(hasOtherSpelling(node.attrs) ? `${writtenText(node.attrs)} ${standardLabel(node.attrs)}` : standardLabel(node.attrs));
+        return;
       case 'userMention':
         parts.push(String(node.attrs?.label ?? ''));
         return;

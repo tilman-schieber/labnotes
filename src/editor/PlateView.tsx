@@ -7,6 +7,7 @@ import {
   createGroup,
   fitWells,
   formatValue,
+  formatWellValue,
   groupStats,
   parseValueGrid,
   plateLayout,
@@ -329,7 +330,7 @@ export default function PlateView({ node, updateAttributes, editor, selected }: 
           </button>
         ) : (
           !disabled && (
-            <button type="button" className="link-button" onClick={() => void registerPlate()} disabled={registering} title="Create a container entity for this plate so other entries can reference it">
+            <button type="button" className="btn btn-sm" onClick={() => void registerPlate()} disabled={registering} title="Create a container entity for this plate so other entries can reference it">
               {registering ? 'Registering…' : 'Register as container'}
             </button>
           )
@@ -340,8 +341,8 @@ export default function PlateView({ node, updateAttributes, editor, selected }: 
               {hasValues ? 'Replace values…' : 'Paste values…'}
             </button>
             {hasValues && (
-              <button type="button" className="link-button" onClick={clearValues}>
-                clear values
+              <button type="button" className="btn btn-sm" onClick={clearValues} title="Remove the readings; the layout stays">
+                Clear values
               </button>
             )}
           </>
@@ -401,7 +402,12 @@ export default function PlateView({ node, updateAttributes, editor, selected }: 
                     }}
                     onPointerEnter={() => onWellEnter(id)}
                   >
-                    {view === 'values' && well.value !== null ? <span className="plate-well-value">{formatValue(well.value)}</span> : null}
+                    {view === 'values' && well.value !== null
+                      ? (() => {
+                          const text = formatWellValue(well.value);
+                          return <span className={`plate-well-value${text.length > 4 ? ' is-long' : ''}`}>{text}</span>;
+                        })()
+                      : null}
                   </button>
                 );
               })}

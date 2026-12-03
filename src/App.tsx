@@ -741,6 +741,7 @@ export default function App() {
 
   const recognizedCount = Number(editor?.storage.recognition?.count ?? 0);
   const amountCount = Number(editor?.storage.quantityRecognition?.count ?? 0);
+  const spellingCount = Number(editor?.storage.recognition?.spellings ?? 0);
   const hintLabel = [
     recognizedCount > 0 ? `${recognizedCount} ${recognizedCount === 1 ? 'name' : 'names'}` : null,
     amountCount > 0 ? `${amountCount} ${amountCount === 1 ? 'amount' : 'amounts'}` : null
@@ -796,6 +797,17 @@ export default function App() {
         >
           <IconAtom />
           <span>Link {hintLabel}</span>
+        </button>
+      )}
+      {spellingCount > 0 && (
+        <button
+          type="button"
+          className="toolbar-wide toolbar-hint-action toolbar-spelling-action"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => editor?.chain().focus().useStandardSpelling().run()}
+          title="Some references are written differently from their registry name (e.g. “methanol” for Methanol). Click to use the registry's spelling everywhere in this entry; the references themselves do not change."
+        >
+          <span>Standard spelling · {spellingCount}</span>
         </button>
       )}
     </div>
@@ -1150,7 +1162,8 @@ export default function App() {
                   onEditorReady={setEditor}
                   onDocumentChange={handleDocumentChange}
                   onAttachmentUploaded={() => setAttachmentsToken((previous) => previous + 1)}
-                  toolbar={toolbar}
+                  // Group and project pages are a title only; formatting and blocks would be thrown away.
+                  toolbar={selectedDocument.kind === 'experiment' ? toolbar : undefined}
                   focusTitle={focusTitleId === selectedDocument.id}
                   stampSteps={stampSteps}
                 />

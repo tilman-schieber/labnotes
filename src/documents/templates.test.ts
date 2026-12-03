@@ -79,3 +79,23 @@ test('markPlannedQuantities records every amount as the plan, once', () => {
   assert.deepEqual(marked.content![1].content![0].content![0].content![0].attrs!.planned, { value: 10, unit: 'min' });
   assert.equal(content.content[0].content![1].attrs!.planned, undefined, 'the input is not mutated');
 });
+
+test('a title keeps the names and amounts that were linked into it', () => {
+  const content: JSONContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'heading',
+        attrs: { level: 1 },
+        content: [
+          { type: 'entityMention', attrs: { id: 'e1', label: 'Aspirin' } },
+          { type: 'text', text: ' from ' },
+          { type: 'entityMention', attrs: { id: 'e2', label: 'Salicylic acid' } },
+          { type: 'text', text: ', ' },
+          { type: 'quantity', attrs: { value: 2, unit: 'g' } }
+        ]
+      }
+    ]
+  };
+  assert.equal(extractDocumentTitle(content, 'fallback'), 'Aspirin from Salicylic acid, 2 g');
+});

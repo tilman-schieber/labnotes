@@ -531,6 +531,21 @@ button:disabled {
   text-align: left;
 }
 
+/* Buttons size to their content unless told otherwise; experiment rows sit in plain blocks, so
+   without this a long title widens the sidebar and focusing it scrolls the tree sideways. */
+.tree-experiments > .tree-item,
+.tree-recent > .tree-item {
+  width: 100%;
+}
+
+.tree,
+.tree-group,
+.tree-project,
+.tree-projects,
+.tree-experiments {
+  min-width: 0;
+}
+
 .tree-item > span.tree-label {
   flex: 1;
   overflow: hidden;
@@ -923,6 +938,16 @@ button:disabled {
   background: var(--accent-soft);
 }
 
+/* Only the first offer pushes right; a second sits beside it. */
+.toolbar button.toolbar-hint-action + .toolbar-hint-action {
+  margin-left: 0.25rem;
+}
+
+.toolbar button.toolbar-spelling-action {
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+
 /* Passive recognition: known registry names typed as plain text */
 .ProseMirror .entity-hint {
   text-decoration: underline dotted var(--accent);
@@ -940,6 +965,16 @@ button:disabled {
   padding: 1.25rem 2.5rem 3rem;
 }
 
+.editor-kind-group .ProseMirror,
+.editor-kind-project .ProseMirror {
+  min-height: 0;
+}
+
+.editor-kind-group .ProseMirror h1,
+.editor-kind-project .ProseMirror h1 {
+  margin-bottom: 0;
+}
+
 .ProseMirror {
   min-height: 460px;
   outline: none;
@@ -953,6 +988,12 @@ button:disabled {
 
 .ProseMirror p {
   margin: 0;
+}
+
+/* Paragraphs are the unit of a notebook entry; a wrapped line and a new paragraph should not
+   look the same. (Shift+Enter is still a plain line break.) */
+.ProseMirror > p + p {
+  margin-top: 0.5em;
 }
 
 .ProseMirror h1 {
@@ -1117,6 +1158,15 @@ button:disabled {
 .ProseMirror .reference-token.reference-document {
   background: var(--tok-document);
   color: var(--tok-document-text);
+}
+
+/* A draft is a name nobody has said what it is yet: neutral, with a dashed underline, so it does
+   not pass for a sample or reagent and the writer can see what is still to be sorted. */
+.ProseMirror .reference-token.reference-entity[data-entity-type='unclassified'] {
+  background: var(--surface-3);
+  color: var(--text-2);
+  text-decoration: underline dashed var(--border-strong);
+  text-underline-offset: 3px;
 }
 
 .ProseMirror .timestamp-token {
@@ -1410,7 +1460,7 @@ button:disabled {
   width: 5.5rem;
 }
 
-.reaction-table .link-button {
+.reaction-table .remove-button {
   color: var(--text-3);
   text-decoration: none;
   font-size: 1.1rem;
@@ -1419,7 +1469,7 @@ button:disabled {
   border-radius: var(--radius-s);
 }
 
-.reaction-table .link-button:hover {
+.reaction-table .remove-button:hover {
   color: var(--danger);
   background: var(--danger-soft);
 }
@@ -2244,9 +2294,14 @@ button:disabled {
 /* ---------- Registry ---------- */
 .registry {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 5fr) minmax(0, 5fr);
+  /* The shelf table has up to eight columns; the detail panel reads fine narrower. */
+  grid-template-columns: 12.5rem minmax(0, 7fr) minmax(0, 4fr);
   gap: 0.75rem;
   align-items: start;
+}
+
+.registry.no-detail {
+  grid-template-columns: 12.5rem minmax(0, 1fr);
 }
 
 .registry-rail {
@@ -2263,6 +2318,7 @@ button:disabled {
 }
 
 .registry .registry-shelf {
+  white-space: nowrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2352,7 +2408,8 @@ button:disabled {
 }
 
 @media (max-width: 1100px) {
-  .registry {
+  .registry,
+  .registry.no-detail {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2433,7 +2490,7 @@ button:disabled {
   background: var(--surface-2);
 }
 
-.registry button:not(.link-button):not(.menu-item) {
+.registry button:not(.link-button):not(.menu-item):not(.btn-primary):not(.registry-shelf) {
   height: 32px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-s);
@@ -2442,7 +2499,7 @@ button:disabled {
   font-weight: 500;
 }
 
-.registry button:not(.link-button):hover:not(:disabled) {
+.registry button:not(.link-button):not(.btn-primary):not(.registry-shelf):hover:not(:disabled) {
   background: var(--surface-2);
 }
 
@@ -2462,6 +2519,16 @@ button:disabled {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
+}
+
+.registry-table-scroll {
+  overflow-x: auto;
+}
+
+/* Codes and numbers do not break across lines ("108-\n24-7"). */
+.registry-table .is-numeric,
+.registry-table td:nth-child(n + 4) {
+  white-space: nowrap;
 }
 
 .registry-table th {
@@ -2620,7 +2687,7 @@ button:disabled {
   font-size: 0.85rem;
 }
 
-.entity-hint {
+.registry-hint {
   font-size: 0.85rem;
   color: var(--text-2);
   background: var(--surface-2);
@@ -2687,6 +2754,18 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: 0.5rem;
+}
+
+/* Grid items keep their content's width unless allowed to shrink; inputs would overflow. */
+.attribute-fields label {
+  min-width: 0;
+}
+
+.attribute-fields input,
+.attribute-fields select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .attribute-extra {
@@ -3357,8 +3436,19 @@ button:disabled {
 }
 
 /* Folding the stoichiometry table away. */
-.reaction-collapse {
+.reaction-header-actions {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.reaction-header-actions .reaction-refresh {
+  margin-left: 0;
+  margin-right: 0.35rem;
+}
+
+.reaction-collapse {
   border: none;
   background: transparent;
   color: var(--muted, #6b7280);
@@ -3608,6 +3698,14 @@ button:disabled {
   box-shadow: var(--shadow-l);
   padding: 0.75rem 0.85rem;
   font-size: 0.88rem;
+}
+
+.entity-popover-spelling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.82rem;
 }
 
 .entity-popover form {
@@ -3947,6 +4045,11 @@ button:disabled {
   letter-spacing: -0.02em;
 }
 
+.plate-well-value.is-long {
+  font-size: calc(var(--well) * 0.32);
+  letter-spacing: -0.04em;
+}
+
 .plate-384 .plate-well-value {
   display: none;
 }
@@ -4125,11 +4228,25 @@ button:disabled {
 }
 
 .results-measure {
-  width: 6.5rem;
+  width: 5.5rem;
+  font-weight: 600;
 }
 
 .results-unit {
-  width: 3.5rem;
+  width: 3rem;
+}
+
+/* A results table is read far more often than edited: cells look like a sheet and show their
+   input border only on hover or focus. */
+.results-table .reaction-input {
+  border-color: transparent;
+  background: transparent;
+}
+
+.results-table .reaction-input:hover,
+.results-table .reaction-input:focus {
+  border-color: var(--border-strong);
+  background: var(--surface);
 }
 
 .results-value {
@@ -4322,4 +4439,6 @@ button:disabled {
 
 .plate-registered {
   font-weight: 500;
+  font-size: 0.85rem;
+  text-decoration: none;
 }

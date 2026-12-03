@@ -85,6 +85,20 @@ Plain text that matches a registry name (label or alias, three characters or mor
 
 Recognition skips words inside a `#` or `@` you are still typing, glued single-letter units (`3d`) and hyphenated identifiers (`LB-100 g`). Names are reloaded when you focus the editor after a minute and whenever an entity is created.
 
+The experiment's title is left alone: it is the entry's name, so it gets no underlines and "Link all" does not touch it (a `#` typed there still works).
+
+### Your spelling and the standard spelling
+
+A reference keeps the words you wrote: linking "methanol" or the alias "MeOH" shows `#methanol` / `#MeOH` in the text, in the PDF and in the title, while it points at the registry's Methanol. The same goes for a whole name typed in other letter case after `#`, and for a name written after `#` and followed by the rest of the sentence without Tab (`#brine and dried` links Brine as soon as the sentence goes on). Search finds the entry by either spelling.
+
+When the registry name should be used instead, the editor offers it:
+
+- the hover card says *Written as “methanol” · standard spelling: Methanol*;
+- clicking the token shows **Use “Methanol”**, which rewrites that entity's references in the entry;
+- the toolbar button **Standard spelling · n** does it for every reference in the entry.
+
+The reference itself never changes, only the words shown.
+
 ## Timestamps
 
 `/time` or **Ctrl/Cmd+Shift+T** inserts the current time as a token (the full date is on hover, and in exports). Use them to mark when a step started; the Steps panel lists them.

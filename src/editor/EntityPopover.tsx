@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/core';
 import { addEntityRelation, deleteEntityRelation, fetchEntity, searchEntities, updateEntity, type BackendEntityDetail, type BackendEntitySearchResult } from '../api/backend';
 import { describeSmiles, isCompoundAttributes, smilesToSvg } from '../chemistry/molecule';
 import AttributeFields from '../registry/AttributeFields';
+import { hasOtherSpelling, writtenText } from '../documents/tokenText.ts';
 import StructureEditorDialog from '../registry/StructureEditorDialog';
 import { ATTRIBUTE_SCHEMA } from '../registry/attributeSchema';
 import { DRAFT_TYPE, PROMOTABLE_TYPES, isChemical } from '../registry/typeCatalog';
@@ -61,13 +62,25 @@ function relabelTokens(editor: Editor | null, entityId: string, label: string): 
   let changed = false;
   doc.descendants((node, pos) => {
     if (node.type.name === 'entityMention' && node.attrs.id === entityId && node.attrs.label !== label) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, label });
+      // Words written differently stay as written, unless they now are the new name.
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, label, text: node.attrs.text === label ? null : node.attrs.text });
       changed = true;
     }
   });
   if (changed) {
     editor.view.dispatch(tr);
   }
+}
+
+// The other words this entity is written as in the open document ("methanol", "MeOH").
+function otherSpellings(editor: Editor | null, entityId: string): string[] {
+  const found = new Set<string>();
+  editor?.state.doc.descendants((node) => {
+    if (node.type.name === 'entityMention' && node.attrs.id === entityId && hasOtherSpelling(node.attrs)) {
+      found.add(writtenText(node.attrs));
+    }
+  });
+  return [...found];
 }
 
 function EntityPopover({ entityId, editor, inlineStructure, onToggleInline, onClose }: Props) {
@@ -87,6 +100,7 @@ function EntityPopover({ entityId, editor, inlineStructure, onToggleInline, onCl
   // The Ketcher dialog is portalled outside the popover; while it is open the popover stays.
   const [isDrawing, setIsDrawing] = useState(false);
   const container = useRef<HTMLDivElement | null>(null);
+  const [spellings, setSpellings] = useState(() => otherSpellings(editor, entityId));
 
   useEffect(() => {
     let cancelled = false;
@@ -250,6 +264,25 @@ function EntityPopover({ entityId, editor, inlineStructure, onToggleInline, onCl
           <span className={`badge type-badge type-${type}`}>{isDraft ? 'draft' : type}</span>
         </div>
 
+        {spellings.length > 0 && !isDocument && (
+          <div className="entity-popover-spelling">
+            <span className="entity-muted">
+              Written as {spellings.map((spelling) => `“${spelling}”`).join(', ')} in this entry.
+            </span>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                editor?.commands.useStandardSpelling(entityId);
+                setSpellings([]);
+              }}
+              title="Rewrite these words to the registry's name; the reference stays the same"
+            >
+              Use “{detail.entity.label}”
+            </button>
+          </div>
+        )}
+
         {isDocument ? (
           <div className="entity-muted">A notebook document. Its title is edited in the notebook.</div>
         ) : (
@@ -330,7 +363,7 @@ function EntityPopover({ entityId, editor, inlineStructure, onToggleInline, onCl
                 </span>
               </label>
             )}
-            {(ATTRIBUTE_SCHEMA[type] ?? []).length > 0 && <AttributeFields type={type} attributes={attributes} onChange={setAttributes} />}
+            {(ATTRIBUTE_SCHEMA[type] ?? []).length > 0 && <AttributeFields type={type} attributes={attributes} onChange={setAttributes} extraKeysHint="are kept; edit them in the registry" />}
           </>
         )}
 

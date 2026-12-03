@@ -12,7 +12,7 @@ const SAMPLE_FIELDS: AttributeField[] = [
   { key: 'subjectId', label: 'Subject ID', kind: 'text' },
   { key: 'timepoint', label: 'Timepoint', kind: 'text' },
   { key: 'condition', label: 'Condition', kind: 'text' },
-  { key: 'storage', label: 'Storage', kind: 'text', placeholder: 'e.g. -80 °C, box 3' },
+  { key: 'storage', label: 'Storage conditions', kind: 'text', placeholder: 'e.g. -80 °C, dark' },
   { key: 'collectedAt', label: 'Collected', kind: 'date' }
 ];
 
@@ -26,7 +26,7 @@ export const ATTRIBUTE_SCHEMA: Record<string, AttributeField[]> = {
     { key: 'concentration', label: 'Concentration', kind: 'quantity', placeholder: 'e.g. 2 M' },
     // Stock at the time of recording; usages written since are subtracted (see stock.ts).
     { key: 'amount', label: 'Stock recorded', kind: 'quantity', placeholder: 'e.g. 250 g' },
-    { key: 'storage', label: 'Storage', kind: 'text' },
+    { key: 'storage', label: 'Storage conditions', kind: 'text', placeholder: 'e.g. RT, dry' },
     { key: 'openedAt', label: 'Opened', kind: 'date' },
     { key: 'expiry', label: 'Expiry', kind: 'date' }
   ],
@@ -52,7 +52,7 @@ export const ATTRIBUTE_SCHEMA: Record<string, AttributeField[]> = {
     { key: 'vendor', label: 'Vendor', kind: 'text' },
     { key: 'catalogNumber', label: 'Catalog no.', kind: 'text' },
     { key: 'lotNumber', label: 'Lot no.', kind: 'text' },
-    { key: 'storage', label: 'Storage', kind: 'text' },
+    { key: 'storage', label: 'Storage conditions', kind: 'text', placeholder: 'e.g. RT, dry' },
     { key: 'openedAt', label: 'Opened', kind: 'date' },
     { key: 'expiry', label: 'Expiry', kind: 'date' }
   ],

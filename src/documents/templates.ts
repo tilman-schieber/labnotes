@@ -1,3 +1,4 @@
+import { writtenText } from './tokenText.ts';
 import type { JSONContent } from '@tiptap/core';
 
 export type NotebookDocumentKind = 'group' | 'project' | 'experiment';
@@ -40,6 +41,24 @@ function collectText(content: JSONContent | null | undefined): string {
 
   if (typeof content.text === 'string') {
     return content.text;
+  }
+
+  // Inline tokens have no text node; spell them out as server/lib/text.mjs does, or a title like
+  // "Aspirin from salicylic acid" would shrink to "from" once its names are linked.
+  const attrs = content.attrs ?? {};
+  switch (content.type) {
+    case 'entityMention':
+      return writtenText(attrs);
+    case 'userMention':
+      return String(attrs.label ?? '');
+    case 'quantity':
+      return `${attrs.value ?? ''} ${attrs.unit ?? ''}`.trim();
+    case 'blank':
+      return String(attrs.label ?? '');
+    case 'inlineMath':
+      return String(attrs.latex ?? '');
+    default:
+      break;
   }
 
   if (!Array.isArray(content.content)) {

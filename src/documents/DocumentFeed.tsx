@@ -39,6 +39,8 @@ export default function DocumentFeed({ kind, projects, experiments, onOpenDocume
       })),
     [projects, experiments]
   );
+  // The callers pass the whole notebook's experiments; count only the ones shown here.
+  const shownCount = sections.reduce((total, section) => total + section.experiments.length, 0);
 
   return (
     <div className="feed">
@@ -46,7 +48,7 @@ export default function DocumentFeed({ kind, projects, experiments, onOpenDocume
         <div className="feed-head">
           <span className="panel-title">
             <IconBeaker size={14} />
-            Experiments · {experiments.length}
+            Experiments · {shownCount}
           </span>
           {onNewExperiment && (
             <button type="button" className="btn btn-primary btn-sm" onClick={onNewExperiment} title="Start today's experiment in this project (Alt+N)">
