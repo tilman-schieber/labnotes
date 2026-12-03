@@ -1739,11 +1739,12 @@ app.patch('/api/users/:id', async (request, response) => {
 // Experiments written before numbering existed get a number per project, in creation order.
 async function backfillExperimentNumbers(client) {
   const result = await client.query('select id, kind, parent_id as "parentId", metadata, created_at as "createdAt" from documents');
+  const metadataById = new Map(result.rows.map((row) => [row.id, row.metadata]));
   for (const { id, number } of planBackfill(result.rows)) {
-    await client.query(
-      `update documents set metadata = (coalesce(metadata, '{}'::jsonb) || $2::jsonb) where id = $1`,
-      [id, JSON.stringify({ number })]
-    );
+    // Merged here rather than with jsonb `||`: SQLite would read that as string concatenation.
+    const current = metadataById.get(id);
+    const metadata = { ...(current && typeof current === 'object' ? current : {}), number };
+    await client.query('update documents set metadata = $2::jsonb where id = $1', [id, JSON.stringify(metadata)]);
   }
 }
 
